@@ -1,11 +1,20 @@
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
-
+-- | Типы данных для лабораторной работы по интерполяции
 module Types where
 
-class Hashable k where
-  hash :: k -> Int
+-- | Точка на плоскости (x, y)
+data Point = Point 
+  { pointX :: Double
+  , pointY :: Double
+  } deriving (Show, Eq)
 
--- Concrete Hashable instance for Int to avoid orphan instances across tests
-instance Hashable Int where
-  hash = id
+-- | Метод интерполяции
+data InterpolationMethod 
+  = Linear      -- ^ Линейная интерполяция
+  | Newton Int  -- ^ Интерполяционный многочлен Ньютона (n точек)
+  deriving (Show, Eq)
+
+-- | Конфигурация приложения
+data Config = Config
+  { cfgMethods :: [InterpolationMethod]  -- ^ Методы интерполяции
+  , cfgStep :: Double                    -- ^ Шаг дискретизации
+  } deriving (Show, Eq)

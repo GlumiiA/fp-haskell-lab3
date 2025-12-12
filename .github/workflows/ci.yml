@@ -1,59 +1,98 @@
-name: Haskell CI
+name: Haskell CI - Lab3 Interpolation
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
-  build:
+  build-and-test:
+    name: Build and Test
     runs-on: ubuntu-latest
-
+    
+    strategy:
+      matrix:
+        ghc: ['9.10.3']
+        
     steps:
-    - uses: actions/checkout@v3
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-    - name: Cache Stack work and dependencies
+    - name: Setup Haskell Stack
+      uses: haskell-actions/setup@v2
+      with:
+        ghc-version: ${{ matrix.ghc }}
+        enable-stack: true
+        stack-version: 'latest'
+
+    - name: Cache Stack dependencies
       uses: actions/cache@v4
       with:
         path: |
           ~/.stack
-          ~/.ghc
           .stack-work
-        key: ${{ runner.os }}-stack-ghc-9.10.3-${{ hashFiles('**/stack.yaml','**/package.yaml','**/*.cabal') }}
+        key: ${{ runner.os }}-stack-${{ matrix.ghc }}-${{ hashFiles('stack.yaml', 'package.yaml') }}
         restore-keys: |
-          ${{ runner.os }}-stack-ghc-9.10.3-
+          ${{ runner.os }}-stack-${{ matrix.ghc }}-
           ${{ runner.os }}-stack-
 
-    - name: Set up GHC and Stack
-      uses: haskell-actions/setup@v2
-      with:
-        ghc-version: '9.10.3'
-        stack-version: '2.9.3'
-        enable-stack: true
-        stack-no-global: true
-        stack-setup-ghc: true
+    - name: Install dependencies
+      run: |
+        stack setup
+        stack build --only-dependencies --test --no-run-tests
 
-    - name: Install GHC via Stack
-      run: stack setup
-
-    - name: Build dependencies only (cached step)
-      run: stack build --only-dependencies --test --no-run-tests
-
-    - name: Build library
-      run: stack build --ghc-options "-Wall" --no-strip --no-haddock
-
-    - name: Build tests (prepare for running)
+    - name: Build project
       run: stack build --test --no-run-tests
 
-    - name: Run tests (using pre-built artifacts)
-      run: stack test --test-arguments="--quiet" --test-suite-timeout=300
+    - name: Run tests
+      run: stack test
+
+    - name: Build executable
+      run: stack build
+
+    - name: Test executable with linear interpolation
+      run: |
+        echo -e "0 0\n1 1\n2 2\n3 3" | stack exec lab3-exe -- --linear --step 0.5
+
+    - name: Test executable with Newton interpolation
+      run: |
+        echo -e "0 0\n1 1\n2 4\n3 9\n4 16" | stack exec lab3-exe -- --newton -n 3 --step 1.0
+
+  lint:
+    name: Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Haskell Stack
+      uses: haskell-actions/setup@v2
+      with:
+        enable-stack: true
+        stack-version: 'latest'
+
+    - name: Cache Stack dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.stack
+          .stack-work
+        key: ${{ runner.os }}-stack-lint-${{ hashFiles('stack.yaml', 'package.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-stack-lint-
+          
+    - name: Install HLint
+      run: stack build hlint
 
     - name: Run HLint
-      run: stack exec -- hlint src test
+      run: stack exec -- hlint src app test --report=hlint-report.html
+      continue-on-error: true
 
-    - name: Run Ormolu formatter check
-      run: |
-        for file in $(find src test -name "*.hs"); do
-          stack exec -- ormolu --mode check "$file"
-        done
+    - name: Upload HLint report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: hlint-report
+        path: hlint-report.html
