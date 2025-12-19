@@ -17,11 +17,9 @@ extra-source-files:
 
 library
   exposed-modules:
-      Generator
+      App
       Interpolation
-      Output
-      Parser
-      StreamProcessor
+      Main
       Types
   other-modules:
       Paths_lab3
@@ -44,11 +42,14 @@ library
 executable lab3-exe
   main-is: Main.hs
   other-modules:
+      App
+      Interpolation
+      Types
       Paths_lab3
   autogen-modules:
       Paths_lab3
   hs-source-dirs:
-      app
+      src
   ghc-options: -Wall -threaded -rtsopts -with-rtsopts=-N
   build-tool-depends:
       hlint:hlint

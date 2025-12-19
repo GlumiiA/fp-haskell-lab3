@@ -1,20 +1,11 @@
--- | Типы данных для лабораторной работы по интерполяции
-module Types where
+module Types
+  ( Point (..),
+  )
+where
 
--- | Точка на плоскости (x, y)
-data Point = Point 
-  { pointX :: Double
-  , pointY :: Double
-  } deriving (Show, Eq)
-
--- | Метод интерполяции
-data InterpolationMethod 
-  = Linear      -- ^ Линейная интерполяция
-  | Newton Int  -- ^ Интерполяционный многочлен Ньютона (n точек)
+data Point = Point
+  { px :: Double,
+    py :: Double
+  }
   deriving (Show, Eq)
-
--- | Конфигурация приложения
-data Config = Config
-  { cfgMethods :: [InterpolationMethod]  -- ^ Методы интерполяции
-  , cfgStep :: Double                    -- ^ Шаг дискретизации
-  } deriving (Show, Eq)
+  
