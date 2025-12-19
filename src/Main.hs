@@ -33,7 +33,8 @@ runProgram opts = loop [] (initialAlgoStates (optAlgorithms opts))
           case parsePoint line of
             Left err -> do
               hPutStrLn stderr err
-              exitFailure
+              -- при ошибке парсинга пропускаем строку и продолжаем чтение
+              loop points states
             Right Nothing -> loop points states
             Right (Just point) ->
               if not (ordered points point)
